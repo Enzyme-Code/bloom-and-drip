@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { loadRecommended, logMode } = useBrewSession()
+const { status } = useBrewTimer()
 const { nextRecipeNo } = useBrewLogs()
 const { save } = useBrewSave()
 const { user } = useAuth()
@@ -12,7 +13,12 @@ const LOAD_MESSAGES = {
 }
 
 async function onLoad() {
-  toast.show(LOAD_MESSAGES[await loadRecommended()], 'tune')
+  if (status.value === 'running') {
+    toast.show('沖煮進行中，請先暫停或重新計時再載入參數', 'info')
+    return
+  }
+  const { source, methodSkipped } = await loadRecommended()
+  toast.show(methodSkipped ? `${LOAD_MESSAGES[source]}（計時紀錄中，保留目前手法）` : LOAD_MESSAGES[source], 'tune')
 }
 </script>
 

@@ -3,7 +3,7 @@ const { stages, targetFinish, water, dose, ratio } = useBrewSession()
 const timer = useBrewTimer()
 const { status, elapsed, stageElapsed, stageIndex, splits, manual } = timer
 
-const currentStage = computed(() => stages.value[stageIndex.value]!)
+const currentStage = computed(() => stages.value[Math.min(stageIndex.value, Math.max(0, stages.value.length - 1))] ?? stages.value[0]!)
 
 const stageHeading = computed(() => {
   if (status.value === 'idle') return 'READY · 按下開始計時'

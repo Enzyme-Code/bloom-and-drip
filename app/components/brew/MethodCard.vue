@@ -5,6 +5,7 @@ import type { BrewMethod, MethodStep, SavedMethod, StepType } from '~/types/brew
 const { method, water, stages, targetFinish } = useBrewSession()
 const { status } = useBrewTimer()
 const toast = useToast()
+const dialog = useDialog()
 const requireLogin = useLoginPrompt()
 const { methods: savedMethods, findMethod, saveMethod, removeMethod } = useSavedMethods()
 
@@ -48,17 +49,32 @@ const stepsSignature = (m: BrewMethod) => JSON.stringify(m.steps.map(({ id: _id,
 const currentSaved = computed(() => (method.value.name.trim() ? findMethod(method.value.name) : undefined))
 const currentIsSaved = computed(() => !!currentSaved.value && stepsSignature(currentSaved.value) === stepsSignature(method.value))
 
-function onSaveMethod() {
+async function onSaveMethod() {
   menuOpen.value = false
   if (!requireLogin('登入後即可儲存自己的手法')) return
   let name = method.value.name.trim()
   if (!name) {
-    name = window.prompt('幫這個手法取個名字', '我的手法')?.trim().slice(0, 30) ?? ''
+    const input = await dialog.prompt({
+      title: '儲存沖煮手法',
+      message: '幫這個手法取個名字',
+      defaultValue: '我的手法',
+      placeholder: '例：我的 V60 三段',
+      maxLength: 30,
+      confirmText: '儲存'
+    })
+    name = input?.trim().slice(0, 30) ?? ''
     if (!name) return
     method.value.name = name
   }
   const existing = findMethod(name)
-  if (existing && !currentIsSaved.value && !window.confirm(`「${existing.name}」已在我的手法中，要用目前的步驟覆蓋嗎？`)) return
+  if (existing && !currentIsSaved.value) {
+    const ok = await dialog.confirm({
+      title: '覆蓋已儲存的手法',
+      message: `「${existing.name}」已在我的手法中，要用目前的步驟覆蓋嗎？`,
+      confirmText: '覆蓋'
+    })
+    if (!ok) return
+  }
   try {
     saveMethod(method.value)
   } catch (err) {
@@ -68,8 +84,14 @@ function onSaveMethod() {
   toast.show(existing ? `已更新我的手法「${name}」` : `已存到我的手法「${name}」`, 'bookmark_added')
 }
 
-function onRemoveSaved(saved: SavedMethod) {
-  if (!window.confirm(`要從我的手法移除「${saved.name}」嗎？`)) return
+async function onRemoveSaved(saved: SavedMethod) {
+  const ok = await dialog.confirm({
+    title: '移除已儲存的手法',
+    message: `要從我的手法移除「${saved.name}」嗎？`,
+    confirmText: '移除',
+    danger: true
+  })
+  if (!ok) return
   removeMethod(saved.id)
   toast.show(`已移除「${saved.name}」`, 'delete')
 }

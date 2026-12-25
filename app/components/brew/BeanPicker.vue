@@ -7,6 +7,7 @@ const emit = defineEmits<{ pick: [info: BeanInfo, recipe?: Recipe]; blank: [] }>
 const { logs } = useBrewLogs()
 const { beans: savedBeans, removeBean } = useSavedBeans()
 const toast = useToast()
+const dialog = useDialog()
 const open = ref(false)
 
 /** Latest log per bean name, newest first */
@@ -32,8 +33,14 @@ function toInfo({ id: _id, updatedAt: _updatedAt, ...info }: SavedBean): BeanInf
   return info
 }
 
-function onRemoveSaved(b: SavedBean) {
-  if (!window.confirm(`要從我的咖啡豆移除「${b.name}」嗎？`)) return
+async function onRemoveSaved(b: SavedBean) {
+  const ok = await dialog.confirm({
+    title: '移除收藏的咖啡豆',
+    message: `要從我的咖啡豆移除「${b.name}」嗎？`,
+    confirmText: '移除',
+    danger: true
+  })
+  if (!ok) return
   removeBean(b.id)
   toast.show(`已移除「${b.name}」`, 'delete')
 }

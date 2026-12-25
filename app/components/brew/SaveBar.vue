@@ -5,10 +5,19 @@ const { save, discard } = useBrewSave()
 const { user } = useAuth()
 const online = useOnline()
 const toast = useToast()
+const dialog = useDialog()
 const requireLogin = useLoginPrompt()
 
-function onCancel() {
-  if (logMode.value === 'full' && status.value !== 'idle' && !window.confirm('確定要捨棄本次沖煮紀錄嗎？')) return
+async function onCancel() {
+  if (logMode.value === 'full' && status.value !== 'idle') {
+    const ok = await dialog.confirm({
+      title: '捨棄本次沖煮紀錄',
+      message: '確定要捨棄目前的計時與品飲紀錄嗎？',
+      confirmText: '捨棄',
+      danger: true
+    })
+    if (!ok) return
+  }
   discard()
   toast.show('已清除本次紀錄', 'delete')
 }

@@ -57,8 +57,13 @@ export function useGear() {
         (uid) => {
           unsubscribe?.()
           unsubscribe = null
+          for (const timer of pendingWrites.values()) clearTimeout(timer)
+          pendingWrites.clear()
           if (!uid) {
             gearSets.value = cloneDefaults()
+            if (!gearSets.value.some(g => g.id === selectedId.value)) {
+              selectedId.value = gearSets.value[0]!.id
+            }
             return
           }
           unsubscribe = onSnapshot(gearCol(uid), (snap) => {
@@ -77,6 +82,9 @@ export function useGear() {
               // Keep the local copy while an edit is still waiting to be written
               .map(d => (pendingWrites.has(d.id) && local.get(d.id)) || fromDoc(d.id, d.data()))
               .sort(byOrder)
+            if (!gearSets.value.some(g => g.id === selectedId.value) && gearSets.value[0]) {
+              selectedId.value = gearSets.value[0].id
+            }
           }, err => console.error('[gear]', err))
         },
         { immediate: true }
@@ -93,10 +101,10 @@ export function useGear() {
 
   const selected = computed(() => gearSets.value.find(g => g.id === selectedId.value) ?? gearSets.value[0]!)
 
-  /** The selected set's brew parameters */
+  /** The selected set's brew parameters (explicitly picked so metadata like `order` never leaks into BrewLog) */
   const params = computed<BrewParams>(() => {
-    const { id: _id, name: _name, ...rest } = selected.value
-    return rest
+    const { temperature, grind, grindNote, dripper, filter, waterSource, waterNote } = selected.value
+    return { temperature, grind, grindNote, dripper, filter, waterSource, waterNote }
   })
 
   function persist(gear: GearSet) {
@@ -150,6 +158,7 @@ export function useGear() {
     gearSets.value = gearSets.value.filter(g => g.id !== id)
     if (selectedId.value === id) selectedId.value = gearSets.value[0]!.id
     clearTimeout(pendingWrites.get(id))
+    pendingWrites.delete(id)
     const uid = user.value?.uid
     if (uid) deleteDoc(doc(gearCol(uid), id)).catch(err => console.error('[gear] delete failed', err))
   }

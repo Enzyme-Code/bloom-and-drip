@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
 const { user } = useAuth()
-const router = useRouter()
 
 const NAV = [
   { to: '/', label: '即時沖煮紀錄', mobileTitle: '沖煮紀錄' },
@@ -14,11 +13,6 @@ const mobileTitle = computed(() => NAV.find(n => n.to === route.path)?.mobileTit
 const menuOpen = ref(false)
 
 watch(() => route.path, () => (menuOpen.value = false))
-
-function goBack() {
-  if (window.history.length > 1) router.back()
-  else router.push('/')
-}
 </script>
 
 <template>
@@ -63,25 +57,18 @@ function goBack() {
     <div class="xl:hidden h-16 px-margin-mobile flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <button
-          v-if="route.path !== '/'"
-          type="button"
-          class="w-8 h-8 -ml-1 flex items-center justify-center rounded-lg hover:bg-surface-container"
-          aria-label="返回"
-          @click="goBack"
-        >
-          <span class="icon text-[22px]">arrow_back</span>
-        </button>
-        <button
-          v-else
           type="button"
           class="w-8 h-8 -ml-1 flex items-center justify-center rounded-lg hover:bg-surface-container"
           aria-label="選單"
+          :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"
         >
           <span class="icon text-[22px]">{{ menuOpen ? 'close' : 'menu' }}</span>
         </button>
-        <AppLogo />
-        <span class="font-serif text-headline-sm text-primary tracking-tight">{{ mobileTitle }}</span>
+        <NuxtLink to="/" class="flex items-center gap-3">
+          <AppLogo />
+          <span class="font-serif text-headline-sm text-primary tracking-tight">{{ mobileTitle }}</span>
+        </NuxtLink>
       </div>
 <NuxtLink
         v-if="!user"

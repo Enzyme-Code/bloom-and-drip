@@ -62,11 +62,12 @@ function blockWhileRunning() {
   return true
 }
 
-function onPick(info: BeanInfo, recipe?: Recipe) {
+async function onPick(info: BeanInfo, recipe?: Recipe) {
   if (blockWhileRunning()) return
-  selectBean(info, recipe)
   editing.value = false
-  toast.show(recipe ? `已帶入 ${info.name} 上次的配方` : `已選擇 ${info.name}`, 'swap_horiz')
+  const { methodSkipped } = await selectBean(info, recipe)
+  const base = recipe ? `已帶入 ${info.name} 上次的配方` : `已選擇 ${info.name}`
+  toast.show(methodSkipped ? `${base}（計時紀錄中，保留目前手法）` : base, 'swap_horiz')
 }
 
 function onBlank() {

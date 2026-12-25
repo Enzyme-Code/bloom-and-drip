@@ -67,6 +67,8 @@ export function useBrewSession() {
   const notes = useState('notes', () => '')
   const tags = useState<string[]>('tags', () => [])
   const photos = useState<string[]>('photos', () => [])
+  const photoTakenAt = useState<number[]>('photo-taken-at', () => [])
+  const timerStatus = useState<string>('timer-status', () => 'idle')
 
   function setDose(value: number) {
     const next = Math.min(40, Math.max(5, round1(value)))
@@ -90,11 +92,19 @@ export function useBrewSession() {
     setRatio(Math.min(25, Math.max(5, snapped + direction * 0.5)))
   }
 
-  function applyRecipe(p: Recipe) {
+  function applyRecipe(p: Recipe): { methodSkipped: boolean } {
     dose.value = p.dose
     water.value = round1(p.dose * p.ratio)
     if (p.gearId) gear.select(p.gearId)
-    if (p.method?.steps?.length) method.value = cloneMethod(p.method)
+    if (p.method?.steps?.length) {
+      // Keep method locked while a timer session has started so existing splits stay valid
+      if (timerStatus.value === 'idle') {
+        method.value = cloneMethod(p.method)
+      } else {
+        return { methodSkipped: true }
+      }
+    }
+    return { methodSkipped: false }
   }
 
   const presetRef = (name: string) => {
@@ -117,18 +127,17 @@ export function useBrewSession() {
    * Loads the signed-in user's saved recipe for this bean; otherwise the matching template's
    * recommendation, otherwise the default recipe.
    */
-  async function loadRecommended(): Promise<'preset' | 'template' | 'default'> {
+  async function loadRecommended(): Promise<{ source: 'preset' | 'template' | 'default'; methodSkipped: boolean }> {
     const name = bean.value.name
     const saved = await fetchSavedRecipe(name)
     // Ignore the result if the bean changed while loading
-    if (name !== bean.value.name) return 'default'
+    if (name !== bean.value.name) return { source: 'default', methodSkipped: false }
     if (saved) {
-      applyRecipe(saved)
-      return 'preset'
+      return { source: 'preset', ...applyRecipe(saved) }
     }
     const template = BEAN_TEMPLATES.find(t => t.name === name.trim())
-    applyRecipe((template ?? DEFAULT_TEMPLATE).recommended)
-    return template ? 'template' : 'default'
+    const { methodSkipped } = applyRecipe((template ?? DEFAULT_TEMPLATE).recommended)
+    return { source: template ? 'template' : 'default', methodSkipped }
   }
 
   /** Saves dose, ratio, gear and method for this bean. Requires sign-in (throws otherwise). */
@@ -141,16 +150,19 @@ export function useBrewSession() {
    * Switches to another bean. With a recipe (e.g. from a previous log) that recipe is used as-is;
    * a template applies its recommendation and then the user's saved recipe, if any.
    */
-  async function selectBean(info: BeanInfo, recipe?: Recipe) {
+  async function selectBean(info: BeanInfo, recipe?: Recipe): Promise<{ methodSkipped: boolean }> {
     bean.value = { ...info }
     if (recipe) {
-      applyRecipe(recipe)
-      return
+      return applyRecipe(recipe)
     }
+    let methodSkipped = false
     const template = BEAN_TEMPLATES.find(t => t.name === info.name)
-    if (template) applyRecipe(template.recommended)
+    if (template) methodSkipped = applyRecipe(template.recommended).methodSkipped
     const saved = await fetchSavedRecipe(info.name)
-    if (saved && info.name === bean.value.name) applyRecipe(saved)
+    if (saved && info.name === bean.value.name) {
+      methodSkipped = applyRecipe(saved).methodSkipped || methodSkipped
+    }
+    return { methodSkipped }
   }
 
   /** Method steps resolved against the current total water */
@@ -186,6 +198,22 @@ export function useBrewSession() {
     notes.value = ''
     tags.value = []
     photos.value = []
+    photoTakenAt.value = []
+  }
+
+  /** Full reset for account logout / switch so no user data leaks across sessions */
+  function resetAll() {
+    bean.value = { ...BLANK_BEAN }
+    dose.value = DEFAULT_TEMPLATE.recommended.dose
+    water.value = DEFAULT_TEMPLATE.recommended.dose * DEFAULT_TEMPLATE.recommended.ratio
+    method.value = defaultMethod()
+    tasteMethod.value = ''
+    tasteGearId.value = ''
+    resetSensory()
+    useState('bean-restored', () => false).value = false
+    useState('bean-editing', () => false).value = false
+    useState('method-editing', () => false).value = false
+    useState('verify-banner-dismissed', () => false).value = false
   }
 
   return {
@@ -215,6 +243,7 @@ export function useBrewSession() {
     loadRecommended,
     savePreset,
     selectBean,
-    resetSensory
+    resetSensory,
+    resetAll
   }
 }

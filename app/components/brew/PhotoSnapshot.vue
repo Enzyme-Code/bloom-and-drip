@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{ compact?: boolean }>()
 
-const { photos, stages, bean } = useBrewSession()
+const { photos, bean } = useBrewSession()
 const { elapsed, status } = useBrewTimer()
 const toast = useToast()
 const { add, remove, busy, full } = usePhotoList(photos)
@@ -32,7 +32,11 @@ function onRemove(i: number) {
   takenAt.value = takenAt.value.filter((_, j) => j !== i)
 }
 
-const caption = computed(() => `悶蒸膨脹良好 (Bloom ${stages.value[0]?.targetMass}g)`)
+const activeLabel = computed(() => (photos.value.length > 1 ? `照片 ${active.value + 1} / ${photos.value.length}` : '萃取影像紀錄'))
+const activeSubtitle = computed(() =>
+  [bean.value.name.trim() || '未命名咖啡豆', bean.value.process.trim(), bean.value.roast.trim()].filter(Boolean).join(' · ')
+)
+const activeTime = computed(() => takenAt.value[active.value] ?? 0)
 const tile = 'w-16 h-16 shrink-0 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold'
 </script>
 
@@ -93,10 +97,10 @@ const tile = 'w-16 h-16 shrink-0 rounded-lg flex flex-col items-center justify-c
         </span>
         <div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/20 to-transparent flex flex-col justify-end p-space-md text-on-primary text-left">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-xs text-secondary-fixed font-medium">{{ caption }}</span>
-            <span class="font-mono text-[10px] bg-primary/60 px-1.5 py-0.5 rounded text-white/90">{{ formatTime(takenAt[active] ?? 0) }} SNAPSHOT</span>
+            <span class="font-mono text-xs text-secondary-fixed font-medium">{{ activeLabel }}</span>
+            <span v-if="activeTime > 0" class="font-mono text-[10px] bg-primary/60 px-1.5 py-0.5 rounded text-white/90">{{ formatTime(activeTime) }} SNAPSHOT</span>
           </div>
-          <p class="text-[12px] text-white/90 mt-0.5">{{ bean.name }} · 均勻排氣，粉層呈現飽滿油沫與細緻紋理</p>
+          <p class="text-[12px] text-white/90 mt-0.5 truncate">{{ activeSubtitle }}</p>
         </div>
       </button>
       <PhotoPickButton

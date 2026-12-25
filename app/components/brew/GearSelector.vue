@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { gearSets, selectedId, selected, select } = useGear()
+const { gearSets, selected, select } = useGear()
 
 const items = computed(() => [
   { icon: 'device_thermostat', label: '水溫', value: `${selected.value.temperature}°C` },
@@ -15,7 +15,7 @@ const items = computed(() => [
       <label class="flex items-center gap-2 min-w-0">
         <span class="font-mono text-[10px] text-outline uppercase shrink-0">器具組合</span>
         <select
-          :value="selectedId"
+          :value="selected.id"
           class="min-w-0 max-w-full pl-2.5 pr-8 py-1.5 rounded-lg bg-surface-container-lowest text-body-sm font-semibold text-primary focus:outline-none focus:ring-1 focus:ring-secondary"
           aria-label="選擇器具組合"
           @change="select(($event.target as HTMLSelectElement).value)"

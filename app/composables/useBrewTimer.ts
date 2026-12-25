@@ -2,7 +2,7 @@ import type { StageSplit } from '~/types/brew'
 
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'finished'
 
-const TICK_MS = 100
+const TICK_MS = 250
 
 let handle: ReturnType<typeof setInterval> | null = null
 let lastTick = 0
@@ -92,7 +92,10 @@ export function useBrewTimer() {
       run()
       return
     }
-    const stage = stages.value[stageIndex.value]!
+    const idx = Math.min(stageIndex.value, Math.max(0, stages.value.length - 1))
+    const stage = stages.value[idx]
+    if (!stage) return
+    stageIndex.value = idx
     splits.value.push({ key: stage.key, label: stage.label, t: round1(elapsed.value), m: stage.targetMass })
 
     if (stageIndex.value < stages.value.length - 1) {

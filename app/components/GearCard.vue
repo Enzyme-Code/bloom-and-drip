@@ -4,6 +4,7 @@ import type { GearSet } from '~/types/brew'
 const props = defineProps<{ gear: GearSet; active: boolean; removable: boolean; first: boolean; last: boolean }>()
 const emit = defineEmits<{ select: []; duplicate: []; remove: []; move: [delta: -1 | 1] }>()
 const { update } = useGear()
+const dialog = useDialog()
 
 /** Two-way binding for one field that writes through useGear.update */
 function field<K extends keyof Omit<GearSet, 'id'>>(key: K) {
@@ -22,8 +23,14 @@ const filter = field('filter')
 const waterSource = field('waterSource')
 const waterNote = field('waterNote')
 
-function onRemove() {
-  if (window.confirm(`確定要刪除「${props.gear.name}」嗎？`)) emit('remove')
+async function onRemove() {
+  const ok = await dialog.confirm({
+    title: '刪除器具組合',
+    message: `確定要刪除「${props.gear.name}」嗎？`,
+    confirmText: '刪除',
+    danger: true
+  })
+  if (ok) emit('remove')
 }
 </script>
 

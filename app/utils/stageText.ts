@@ -1,4 +1,5 @@
 import type { BrewStage, StageSplit, StageStatus } from '~/types/brew'
+import { formatTime } from './format'
 
 /** One-line status for a stage card / row, shared by the desktop and mobile consoles */
 export function stageText(stage: BrewStage, split: StageSplit | undefined, state: StageStatus, targetFinish: number): string {

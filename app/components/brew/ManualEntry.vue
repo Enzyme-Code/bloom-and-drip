@@ -8,8 +8,22 @@ const timer = useBrewTimer()
 const initial = timer.manualEntries()
 const draft = reactive({
   total: timer.status.value === 'idle' ? '' : formatTime(timer.elapsed.value),
-  stages: initial.map(e => ({ t: e.t == null ? '' : formatTime(e.t), m: e.m == null ? '' : String(e.m) }))
+  stages: stages.value.map((stage, i) => ({
+    key: stage.key,
+    t: initial[i]?.t == null ? '' : formatTime(initial[i]!.t),
+    m: initial[i]?.m == null ? '' : String(initial[i]!.m)
+  }))
 })
+
+// Keep draft rows aligned when brew method steps are edited or swapped while manual mode is open
+watch(
+  () => stages.value.map(s => s.key),
+  (keys) => {
+    const prev = new Map(draft.stages.map(s => [s.key, s]))
+    draft.stages = keys.map(key => prev.get(key) ?? { key, t: '', m: '' })
+  },
+  { flush: 'sync' }
+)
 
 const parseMass = (s: string) => {
   const n = Number.parseFloat(s)

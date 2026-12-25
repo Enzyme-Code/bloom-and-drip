@@ -8,11 +8,26 @@ service cloud.firestore {
 
     // users/{uid}                     profile
     // users/{uid}/brewLogs/{logId}    brew journal
-    // users/{uid}/presets/{beanId}    saved recipe per bean
+    // users/{uid}/presets/{beanKey}   saved recipe per bean
+    // users/{uid}/gear/{gearId}       equipment setups
+    // users/{uid}/beans/{beanKey}     saved coffee beans library
+    // users/{uid}/methods/{methodKey} saved brew methods library
     match /users/{uid} {
       allow read, write: if isOwner(uid);
 
-      match /{document=**} {
+      match /brewLogs/{logId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /presets/{beanKey} {
+        allow read, write: if isOwner(uid);
+      }
+      match /gear/{gearId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /beans/{beanKey} {
+        allow read, write: if isOwner(uid);
+      }
+      match /methods/{methodKey} {
         allow read, write: if isOwner(uid);
       }
     }

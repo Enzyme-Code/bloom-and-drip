@@ -22,7 +22,9 @@ const photos = computed({
 const { add: addPhotos, remove: removePhoto, busy: photoBusy, full: photosFull } = usePhotoList(photos)
 const viewing = ref<number | null>(null)
 const methodName = ref(draft.value.method?.name ?? '')
+const totalTimeInput = ref(draft.value.totalSeconds != null ? formatTime(draft.value.totalSeconds) : '')
 const isTaste = draft.value.mode === 'taste'
+const totalTimeInvalid = computed(() => totalTimeInput.value.trim() !== '' && parseTime(totalTimeInput.value) == null)
 
 const suggestions = computed(() => FLAVOR_LIBRARY.filter(f => !draft.value.flavors.includes(f)))
 const shortName = (f: string) => f.split(' ')[0]
@@ -41,6 +43,10 @@ function commitCustom() {
 
 
 function save() {
+  if (!isTaste && totalTimeInvalid.value) {
+    toast.show('總時間格式不正確，請輸入 mm:ss 或秒數', 'error')
+    return
+  }
   const d = draft.value
   d.bean = {
     ...d.bean,
@@ -53,16 +59,29 @@ function save() {
   d.notes = d.notes.trim()
   if (d.params) {
     // A cleared number input yields '', which would be stored as a string
-    d.params.grind = d.params.grind.trim()
+    d.params.grind = (d.params.grind ?? '').trim()
+    d.params.dripper = (d.params.dripper ?? '').trim()
+    d.params.filter = (d.params.filter ?? '').trim()
+    d.params.waterSource = (d.params.waterSource ?? '').trim()
     d.params.temperature = Number(d.params.temperature) || 0
     d.dose = Number(d.dose) || 0
     d.water = Number(d.water) || 0
+  }
+  if (!isTaste) {
+    const parsed = parseTime(totalTimeInput.value)
+    if (parsed != null) d.totalSeconds = parsed
+    else delete d.totalSeconds
   }
   if (isTaste) {
     // Firestore rejects undefined, so an emptied method name drops the key
     const name = methodName.value.trim()
     if (name) d.method = { name, steps: [] }
     else delete d.method
+  }
+  // Safety net against Firestore's 1 MiB document limit (matching useBrewSave)
+  if (d.photos && photosSize(d.photos) > PHOTO_BUDGET_CHARS) {
+    toast.show('照片總容量超過上限，請先移除部分照片再儲存', 'error')
+    return
   }
   try {
     update(d)
@@ -77,16 +96,9 @@ function save() {
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') emit('close')
 }
-let prevOverflow = ''
-onMounted(() => {
-  document.addEventListener('keydown', onKey)
-  prevOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKey)
-  document.body.style.overflow = prevOverflow
-})
+useScrollLock()
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 const field = 'w-full px-3 py-2 rounded-lg bg-surface-container text-on-surface text-[16px] md:text-body-md placeholder:text-outline/70 focus:outline-none focus:ring-1 focus:ring-secondary'
 const label = 'flex flex-col gap-1 min-w-0'
@@ -157,8 +169,29 @@ const labelText = 'text-label-md text-on-surface-variant'
                 <input v-model.number="draft.params.temperature" type="number" inputmode="numeric" min="0" max="100" :class="[field, 'font-mono']">
               </label>
               <label :class="label">
+                <span :class="labelText">總時間</span>
+                <input
+                  v-model="totalTimeInput"
+                  inputmode="numeric"
+                  placeholder="mm:ss 或秒數"
+                  :class="[field, 'font-mono', { 'ring-1 ring-error': totalTimeInvalid }]"
+                >
+              </label>
+              <label :class="label">
                 <span :class="labelText">研磨</span>
                 <input v-model="draft.params.grind" :class="field">
+              </label>
+              <label :class="label">
+                <span :class="labelText">濾杯</span>
+                <input v-model="draft.params.dripper" :class="field">
+              </label>
+              <label :class="label">
+                <span :class="labelText">濾紙</span>
+                <input v-model="draft.params.filter" :class="field">
+              </label>
+              <label :class="label">
+                <span :class="labelText">水源</span>
+                <input v-model="draft.params.waterSource" :class="field">
               </label>
             </div>
           </section>

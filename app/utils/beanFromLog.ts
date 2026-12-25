@@ -1,5 +1,6 @@
 import { BLANK_BEAN } from '~/data/beans'
 import type { BeanInfo, BrewLog, Recipe } from '~/types/brew'
+import { round1 } from './format'
 
 /** The bean of a saved log, plus its recipe (taste-only logs carry none) */
 export function beanFromLog(log: BrewLog): { info: BeanInfo; recipe?: Recipe } {

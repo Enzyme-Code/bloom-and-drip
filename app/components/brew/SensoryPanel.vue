@@ -2,6 +2,7 @@
 import { FLAVOR_LIBRARY, NOTE_TAGS, SENSORY_DIMENSIONS } from '~/data/beans'
 
 const { overall, scores, flavors, notes, tags } = useBrewSession()
+const isDesktop = useIsDesktop()
 
 const tier = computed(() => {
   const v = overall.value
@@ -155,7 +156,7 @@ function commitCustom() {
     </div>
 
     <!-- Photo preview on mobile -->
-    <div class="md:hidden flex flex-col gap-2">
+    <div v-if="!isDesktop" class="flex flex-col gap-2">
       <span class="font-mono text-[11px] text-on-surface-variant tracking-wider">沖煮狀態影像預覽 (EXTRACTION SNAPSHOT)</span>
       <BrewPhotoSnapshot compact />
     </div>

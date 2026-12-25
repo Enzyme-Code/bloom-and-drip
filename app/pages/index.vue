@@ -1,7 +1,27 @@
 <script setup lang="ts">
 useHead({ title: '新增沖煮紀錄 — Bloom & Drip' })
 
-const { logMode } = useBrewSession()
+const { logMode, overall, notes, flavors, tags, photos } = useBrewSession()
+const { status } = useBrewTimer()
+const isDesktop = useIsDesktop()
+
+const hasUnsavedWork = computed(() =>
+  (logMode.value === 'full' && status.value !== 'idle')
+  || overall.value > 0
+  || !!notes.value.trim()
+  || flavors.value.length > 0
+  || tags.value.length > 0
+  || photos.value.length > 0
+)
+
+function onBeforeUnload(e: BeforeUnloadEvent) {
+  if (!hasUnsavedWork.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 </script>
 
 <template>
@@ -15,14 +35,14 @@ const { logMode } = useBrewSession()
         <template v-if="logMode === 'full'">
           <BrewRatioCalculator />
           <BrewMethodCard />
-          <div class="hidden md:block"><BrewConsole /></div>
-          <div class="md:hidden"><BrewConsoleCompact /></div>
+          <BrewConsole v-if="isDesktop" />
+          <BrewConsoleCompact v-else />
         </template>
       </div>
 
       <div class="lg:col-span-5 min-w-0 flex flex-col gap-space-lg">
         <!-- On desktop the sensory panel stretches so both columns end level (its notes box absorbs the difference) -->
-        <div class="hidden md:block"><BrewPhotoSnapshot /></div>
+        <BrewPhotoSnapshot v-if="isDesktop" />
         <BrewSensoryPanel class="lg:flex-1" />
       </div>
     </div>

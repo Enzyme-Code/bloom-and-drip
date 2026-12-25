@@ -32,16 +32,10 @@ function onTouchEnd(e: TouchEvent) {
   if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
 }
 
-let prevOverflow = ''
-onMounted(() => {
-  document.addEventListener('keydown', onKey, true)
-  prevOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKey, true)
-  document.body.style.overflow = prevOverflow
-})
+useScrollLock()
+
+onMounted(() => document.addEventListener('keydown', onKey, true))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
 </script>
 
 <template>

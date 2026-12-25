@@ -40,7 +40,10 @@ export function useBrewLogs() {
           snapshotLogs.value = []
           acked.value = {}
           error.value = null
-          if (!uid) return
+          if (!uid) {
+            loading.value = false
+            return
+          }
           loading.value = true
           unsubscribe = onSnapshot(
             query(logsCol(uid), orderBy('createdAt', 'desc')),

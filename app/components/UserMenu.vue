@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { user, logout } = useAuth()
+const { resetAll } = useBrewSession()
 const { discard } = useBrewSave()
 const toast = useToast()
 
@@ -17,6 +18,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 async function onLogout() {
   open.value = false
   discard()
+  resetAll()
   await logout()
   toast.show('已登出', 'logout')
   await navigateTo('/login')

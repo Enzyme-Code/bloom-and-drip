@@ -4,19 +4,32 @@ useHead({ title: '沖煮歷史與日誌 — Bloom & Drip' })
 
 const { logs, loading, error, remove } = useBrewLogs()
 const toast = useToast()
+const dialog = useDialog()
 const editing = ref<BrewLogEntry | null>(null)
 const viewing = ref<{ photos: string[]; start: number; caption: string } | null>(null)
 
+const PAGE_SIZE = 20
+const visibleCount = ref(PAGE_SIZE)
 const search = ref('')
+
+watch(search, () => {
+  visibleCount.value = PAGE_SIZE
+})
+
 /** Matches bean, roaster, method, gear, flavors, tags and notes */
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
-  if (!q) return logs.value
-  return logs.value.filter(l =>
-    [l.bean.name, l.bean.nameEn, l.bean.roaster, l.bean.process, l.method?.name, l.gearName, l.notes, ...l.flavors, ...l.tags]
-      .some(v => v?.toLowerCase().includes(q))
-  )
+  const list = q
+    ? logs.value.filter(l =>
+        [l.bean.name, l.bean.nameEn, l.bean.roaster, l.bean.process, l.method?.name, l.gearName, l.notes, ...l.flavors, ...l.tags]
+          .some(v => v?.toLowerCase().includes(q))
+      )
+    : logs.value
+  return list.map(log => ({ log, photos: logPhotos(log) }))
 })
+
+const visibleItems = computed(() => filtered.value.slice(0, visibleCount.value))
+const remainingCount = computed(() => Math.max(0, filtered.value.length - visibleItems.value.length))
 
 const rated = computed(() => logs.value.filter(l => l.overall > 0))
 const stats = computed(() => {
@@ -33,8 +46,14 @@ const stats = computed(() => {
 
 const dateFmt = new Intl.DateTimeFormat('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-function onDelete(id: string) {
-  if (!window.confirm('確定要刪除這筆紀錄嗎？')) return
+async function onDelete(id: string) {
+  const ok = await dialog.confirm({
+    title: '刪除沖煮紀錄',
+    message: '確定要刪除這筆紀錄嗎？刪除後將無法復原。',
+    confirmText: '刪除',
+    danger: true
+  })
+  if (!ok) return
   remove(id)
   toast.show('已刪除紀錄', 'delete')
 }
@@ -98,7 +117,7 @@ function onDelete(id: string) {
 
         <ul v-else class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
           <li
-            v-for="log in filtered"
+            v-for="{ log, photos } in visibleItems"
             :key="log.id"
             class="rounded-xl bg-surface-container-low p-4 md:p-space-lg shadow-sm flex flex-col gap-3"
           >
@@ -121,18 +140,18 @@ function onDelete(id: string) {
                 </p>
               </div>
               <button
-                v-if="logPhotos(log).length"
+                v-if="photos.length"
                 type="button"
                 class="relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden shrink-0 group"
-                :aria-label="`檢視照片（${logPhotos(log).length} 張）`"
-                @click="viewing = { photos: logPhotos(log), start: 0, caption: log.bean.name }"
+                :aria-label="`檢視照片（${photos.length} 張）`"
+                @click="viewing = { photos, start: 0, caption: log.bean.name }"
               >
-                <img :src="logPhotos(log)[0]" alt="萃取影像" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                <img :src="photos[0]" alt="萃取影像" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                 <span class="absolute inset-0 flex items-center justify-center bg-primary/40 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                   <span class="icon text-[22px]">zoom_in</span>
                 </span>
-                <span v-if="logPhotos(log).length > 1" class="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1 rounded bg-primary/75 text-white font-mono text-[10px]">
-                  <span class="icon text-[11px]">photo_library</span>{{ logPhotos(log).length }}
+                <span v-if="photos.length > 1" class="absolute bottom-1 right-1 inline-flex items-center gap-0.5 px-1 rounded bg-primary/75 text-white font-mono text-[10px]">
+                  <span class="icon text-[11px]">photo_library</span>{{ photos.length }}
                 </span>
               </button>
             </div>
@@ -186,6 +205,17 @@ function onDelete(id: string) {
             </div>
           </li>
         </ul>
+
+        <div v-if="remainingCount > 0" class="flex justify-center pt-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-surface-container-high text-body-sm font-semibold text-primary hover:bg-surface-container-highest transition-colors"
+            @click="visibleCount += PAGE_SIZE"
+          >
+            <span class="icon text-[18px]">expand_more</span>
+            顯示更多紀錄（還有 {{ remainingCount }} 筆）
+          </button>
+        </div>
       </template>
     </div>
 
