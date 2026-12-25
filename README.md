@@ -18,9 +18,12 @@
 ### 資料結構
 
 ```
-users/{uid}                    使用者資料（email、displayName、createdAt、lastLoginAt）
-users/{uid}/brewLogs/{logId}   沖煮紀錄（照片以壓縮後的 data URL 內嵌）
-users/{uid}/presets/{beanId}   各咖啡豆的預設沖煮配方
+users/{uid}                      使用者資料（email、displayName、createdAt、lastLoginAt）
+users/{uid}/brewLogs/{logId}     沖煮紀錄（照片以壓縮後的 data URL 內嵌）
+users/{uid}/presets/{beanKey}    各咖啡豆的預設沖煮配方
+users/{uid}/gear/{gearId}        器具設備組合（水溫、研磨、濾杯、水源與排序）
+users/{uid}/beans/{beanKey}      收藏的咖啡豆清單
+users/{uid}/methods/{methodKey}  收藏的自訂沖煮手法
 ```
 
 安全規則只允許使用者讀寫自己的 `users/{uid}` 底下資料。
@@ -30,6 +33,7 @@ users/{uid}/presets/{beanId}   各咖啡豆的預設沖煮配方
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npm run typecheck
+npm test
 npm run build
-npx nuxi typecheck
 ```
